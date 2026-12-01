@@ -528,7 +528,7 @@ async function callClaude(messages,sys){
     method:'POST',
     headers:{'Content-Type':'application/json','x-api-key':getKey(),
       'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
-    body:JSON.stringify({model:'claude-sonnet-4-5',max_tokens:700,system:sys,messages})
+    body:JSON.stringify({model:'claude-sonnet-5',max_tokens:700,system:sys,messages})
   });
   if(!res.ok){const e=await res.json().catch(()=>({}));throw new Error(e.error?.message||'API-fel '+res.status);}
   return(await res.json()).content?.[0]?.text||'';
