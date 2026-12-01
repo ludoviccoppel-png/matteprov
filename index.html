@@ -105,6 +105,13 @@ textarea.ans-input{width:100%;padding:12px 14px;background:var(--bg2);
   transition:border-color .2s;resize:vertical;min-height:50px;line-height:1.5}
 textarea.ans-input:focus{border-color:var(--accent)}
 textarea.ans-input:disabled{opacity:.5}
+.g-nav{display:flex;align-items:center;gap:6px;margin-bottom:10px}
+.g-chips{display:flex;gap:4px;flex:1;overflow-x:auto;padding:2px 0;scrollbar-width:thin}
+.g-chip{flex:0 0 auto;min-width:30px;padding:3px 7px;font-size:.68rem;font-family:'DM Mono',monospace;border-radius:7px;border:1px solid var(--border,#2a2a3a);background:transparent;color:var(--muted);cursor:pointer}
+.g-chip.ok{border-color:var(--green);color:var(--green)}
+.g-chip.bad{border-color:var(--red);color:var(--red)}
+.g-chip.cur{background:rgba(255,255,255,.1);color:#fff}
+.btn-sm:disabled{opacity:.35;cursor:default}
 .act-row{display:flex;gap:7px;margin-bottom:9px}
 .btn-check{flex:1;padding:12px;border:none;border-radius:12px;background:var(--accent);
   color:#fff;font-family:'DM Sans',sans-serif;font-weight:600;font-size:.87rem;
@@ -1374,19 +1381,7 @@ function startPracticeY7Topic(){
   loadY7Q();
 }
 
-function loadY7Q(){
-  loading = false; chatHistory = [];
-  if(questionQueue.length === 0){
-    showDone('Klart! Du har gått igenom alla uppgifter.');
-    return;
-  }
-  const q = questionQueue.shift();
-  curQ = q;
-  session.total++;
-  document.getElementById('qCounter').textContent = '#' + session.total;
-  updateProg();
-  renderY7Q(q);
-}
+function loadY7Q(){ gradeNext(); }
 
 function renderY7Q(q){
   const area = document.getElementById('practiceArea');
@@ -1420,13 +1415,13 @@ function renderY7Q(q){
       + ' onkeydown="if(event.key===\'Enter\'&&!event.shiftKey){event.preventDefault();checkAns();}"></textarea></div>';
   }
 
-  area.innerHTML = banner + figure + answerArea
+  area.innerHTML = gNavHtml() + banner + figure + answerArea
     + '<div class="act-row">'
     + '<button class="btn-check" id="btnCheck" onclick="checkAns()"'+(q.choices?' disabled':'')+'>Kontrollera svar</button>'
     + '<button class="btn-sm" onclick="getHint()">💡 Ledtråd</button>'
     + '<button class="btn-sm" onclick="skipY7Q()">Hoppa över</button>'
     + '</div><div id="hintArea"></div><div id="fbArea"></div>'
-    + '<div class="chat-area" id="chatArea" style="display:none">'
+    + '<div class="chat-area" id="chatArea" style="display:block">'
     + '<div class="chat-history" id="chatHistory"></div>'
     + '<div class="chat-input-row">'
     + '<input class="chat-input" id="chatInput" placeholder="Ställ en följdfråga…"'
@@ -1439,6 +1434,7 @@ function renderY7Q(q){
 
 function pickY7Choice(btn){
   if(loading) return;
+  { const _e=gSeq[gIdx]; if(_e && _e.ok!==null) return; }
   // Avmarkera alla, markera klickad
   document.querySelectorAll('#y7Choices .y7-choice').forEach(b => b.classList.remove('sel'));
   btn.classList.add('sel');
@@ -1566,19 +1562,7 @@ function startPracticeY8Topic(){
   loadY8Q();
 }
 
-function loadY8Q(){
-  loading = false; chatHistory = [];
-  if(questionQueue.length === 0){
-    showDone('Klart! Du har gått igenom alla uppgifter.');
-    return;
-  }
-  const q = questionQueue.shift();
-  curQ = q;
-  session.total++;
-  document.getElementById('qCounter').textContent = '#' + session.total;
-  updateProg();
-  renderY8Q(q);
-}
+function loadY8Q(){ gradeNext(); }
 
 function renderY8Q(q){
   const area = document.getElementById('practiceArea');
@@ -1611,13 +1595,13 @@ function renderY8Q(q){
       + ' onkeydown="if(event.key===\'Enter\'&&!event.shiftKey){event.preventDefault();checkAns();}"></textarea></div>';
   }
 
-  area.innerHTML = banner + figure + answerArea
+  area.innerHTML = gNavHtml() + banner + figure + answerArea
     + '<div class="act-row">'
     + '<button class="btn-check" id="btnCheck" onclick="checkAns()"'+(q.choices?' disabled':'')+'>Kontrollera svar</button>'
     + '<button class="btn-sm" onclick="getHint()">💡 Ledtråd</button>'
     + '<button class="btn-sm" onclick="skipY8Q()">Hoppa över</button>'
     + '</div><div id="hintArea"></div><div id="fbArea"></div>'
-    + '<div class="chat-area" id="chatArea" style="display:none">'
+    + '<div class="chat-area" id="chatArea" style="display:block">'
     + '<div class="chat-history" id="chatHistory"></div>'
     + '<div class="chat-input-row">'
     + '<input class="chat-input" id="chatInput" placeholder="Ställ en följdfråga…"'
@@ -2217,6 +2201,50 @@ function skipQ(){
   loadQ();
 }
 
+/* ══ BLÄDDRA / GÖRA OM (åk 7 & åk 8) ═══════════════════════════════════ */
+let gSeq = [], gIdx = -1;
+function gradeNext(){
+  loading = false;
+  if(session.total === 0){ gSeq = []; gIdx = -1; }
+  if(gIdx < gSeq.length-1){ gIdx++; gradeShow(); return; }
+  if(questionQueue.length === 0){ showDone('Klart! Du har gått igenom alla uppgifter.'); return; }
+  const q = questionQueue.shift();
+  gSeq.push({q:q, ans:'', ok:null, fb:null, chat:[]});
+  gIdx = gSeq.length-1;
+  session.total++;
+  updateProg();
+  gradeShow();
+}
+function gradePrev(){ if(gIdx>0){ gIdx--; loading=false; gradeShow(); } }
+function gradeJump(i){ if(i>=0 && i<gSeq.length){ gIdx=i; loading=false; gradeShow(); } }
+function gradeShow(){
+  const e = gSeq[gIdx];
+  curQ = e.q; chatHistory = e.chat;
+  const qc = document.getElementById('qCounter'); if(qc) qc.textContent = '#'+(gIdx+1);
+  if(mode==='y7') renderY7Q(curQ); else renderY8Q(curQ);
+  if(e.ok !== null){
+    const inp = document.getElementById('ansInput');
+    if(inp){ inp.value = e.ans; inp.disabled = true; }
+    document.querySelectorAll('#y7Choices .y7-choice').forEach(b => { if(b.dataset.val===e.ans) b.classList.add('sel'); });
+    const btn = document.getElementById('btnCheck'); if(btn) btn.disabled = true;
+    document.getElementById('fbArea').innerHTML = buildFb(e.ok, e.fb);
+  }
+  renderChatHistory();
+}
+function gNavHtml(){
+  const total = gSeq.length + questionQueue.length;
+  const hasNext = gIdx < gSeq.length-1 || questionQueue.length > 0;
+  const chips = gSeq.map((e,i)=>{
+    const st = e.ok===true ? 'ok' : e.ok===false ? 'bad' : '';
+    return '<button class="g-chip '+st+(i===gIdx?' cur':'')+'" onclick="gradeJump('+i+')" title="Uppgift '+esc(e.q.n)+'">'+esc(e.q.n)+'</button>';
+  }).join('');
+  return '<div class="g-nav">'
+    + '<button class="btn-sm" onclick="gradePrev()"'+(gIdx>0?'':' disabled')+'>← Föregående</button>'
+    + '<div class="g-chips">'+chips+'</div>'
+    + '<button class="btn-sm" onclick="gradeNext()"'+(hasNext?'':' disabled')+'>Nästa →</button>'
+    + '</div>';
+}
+
 /* ══ CHECK ANSWER ═════════════════════════════════════════════════════════ */
 const GRADE_FIG = {y7:Y7_FIG_B64, y8:Y8_FIG_B64};
 const GRADE_NUM = {y7:'7', y8:'8'};
@@ -2283,9 +2311,10 @@ async function checkAns(){
     const raw=await callClaude(messages,sys);
     const fb=parseJSON(raw);const ok=fb.correct===true;
     if(ok)session.correct++;
+    if(isGradeMode(mode)&&gSeq[gIdx]){const _e=gSeq[gIdx];_e.ans=ans;_e.ok=ok;_e.fb=fb;}
 
     // Store for follow-up context
-    chatHistory=[{
+    if(!isGradeMode(mode)) chatHistory=[{
       role:'assistant',
       content:'Jag bedömde uppgift '+curQ.n+'. '+fb.shortFeedback+' '+fb.explanation
     }];
@@ -2295,13 +2324,25 @@ async function checkAns(){
       level:curQ.l,answer:ans,correct:ok});
     inp.disabled=true;
 
-    document.getElementById('fbArea').innerHTML=(function(){
+    document.getElementById('fbArea').innerHTML=buildFb(ok,fb);
+    updateProg();if(session.total>=3)showSes();
+  }catch(e){
+    var retryFn = mode==='y7' ? 'loadY7Q()' : mode==='y8' ? 'loadY8Q()' : 'loadQ()';
+    document.getElementById('fbArea').innerHTML='<div class="fb bad"><div class="fb-short">⚠️ '+esc(e.message)+'</div>'
+      +'<button class="next-btn" onclick="'+retryFn+'">Försök igen</button></div>';
+  }finally{loading=false;}
+}
+
+function buildFb(ok,fb){
+  fb=fb||{};
+  return (function(){
       var nextFn = mode==='y7' ? 'loadY7Q()' : mode==='y8' ? 'loadY8Q()' : 'loadQ()';
       var nxt=(mode==='extra'||mode==='ee')?'':
         '<button class="fb-btn fb-btn-next" onclick="'+nextFn+'">Nästa uppgift →</button>';
       var chat='<button class="fb-btn" onclick="document.getElementById(\'chatArea\').style.display=\'block\';document.getElementById(\'chatInput\').focus()">Ställ en fråga</button>';
+      var redo='<button class="fb-btn" onclick="tryAgain()">🔄 Gör om</button>';
       var btns=ok
-        ?'<div class="fb-actions">'+chat+nxt+'</div>'
+        ?'<div class="fb-actions">'+redo+chat+nxt+'</div>'
         :'<div class="fb-actions">'
           +'<button class="fb-btn" onclick="showHint()">💡 Få ett tips</button>'
           +'<button class="fb-btn" onclick="tryAgain()">🔄 Försök igen</button>'
@@ -2323,13 +2364,7 @@ async function checkAns(){
         +btns
         +'<div id="hintFromBtn" style="display:none"></div>'
         +'</div>';
-    })();
-    updateProg();if(session.total>=3)showSes();
-  }catch(e){
-    var retryFn = mode==='y7' ? 'loadY7Q()' : mode==='y8' ? 'loadY8Q()' : 'loadQ()';
-    document.getElementById('fbArea').innerHTML='<div class="fb bad"><div class="fb-short">⚠️ '+esc(e.message)+'</div>'
-      +'<button class="next-btn" onclick="'+retryFn+'">Försök igen</button></div>';
-  }finally{loading=false;}
+  })();
 }
 
 /* ══ FOLLOW-UP CHAT ═══════════════════════════════════════════════════════ */
@@ -2366,7 +2401,10 @@ async function sendChat(){
     if(isGradeMode(mode)){
       ctxForChat = 'Åk '+GRADE_NUM[mode]+' uppgift '+curQ.n+' (Nivå '+curQ.level+'):\n'+curQ.q
         +(curQ.facit?'\n\nFacit: '+curQ.facit:'')
-        +(curQ.lös?'\n\nLösning: '+curQ.lös:'');
+        +(curQ.lös?'\n\nLösning: '+curQ.lös:'')
+        +(function(){const _e=gSeq[gIdx];return (_e&&_e.ok!==null)
+          ?'\n\nElevens svar: '+_e.ans+' (bedömt som '+(_e.ok?'rätt':'fel')+').'
+          :'\n\nEleven har ännu inte svarat på uppgiften. Avslöja inte facit eller hela lösningen, ge bara ledtrådar och förklaringar.';})();
     } else {
       ctxForChat = mode==='extra' && curQ.text
         ? 'Uppgift (hela texten):\n'+curQ.text+(curQ.ak?'\nBedömningsanvisning:\n'+curQ.ak:'')
@@ -2412,7 +2450,16 @@ function tryAgain(){
   if(inp){inp.disabled=false;inp.value='';inp.focus();}
   if(btn){btn.disabled=false;btn.innerHTML='Kontrollera svar';}
   document.getElementById('fbArea').innerHTML='';
-  const _ca=document.getElementById('chatArea');if(_ca)_ca.style.display='none';
+  if(isGradeMode(mode)){
+    const _e=gSeq[gIdx];
+    if(_e){ if(_e.ok===true&&session.correct>0)session.correct--; _e.ok=null;_e.ans='';_e.fb=null; }
+    document.querySelectorAll('#y7Choices .y7-choice').forEach(b=>b.classList.remove('sel'));
+    if(curQ&&curQ.choices&&inp){inp.value='';if(btn)btn.disabled=true;}
+    updateProg();
+    const _nv=document.querySelector('.g-nav');if(_nv)_nv.outerHTML=gNavHtml();
+  } else {
+    const _ca=document.getElementById('chatArea');if(_ca)_ca.style.display='none';
+  }
 }
 
 async function getHint(){
