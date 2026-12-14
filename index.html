@@ -2417,11 +2417,14 @@ async function sendChat(){
     const messages=[];
     messages.push({role:'user',content:contextContent});
     for(const m of chatHistory.slice(0,-1)){
-      messages.push({role:m.role, content:[{type:'text',text:String(m.content)}]});
+      const _t=String(m.content||'').trim();
+      if(!_t||_t.startsWith('⚠️'))continue;
+      messages.push({role:m.role, content:[{type:'text',text:_t}]});
     }
     messages.push({role:'user',content:[{type:'text',text:msg}]});
 
     const reply=await callClaude(messages,sys);
+    if(!reply) throw new Error('Tomt svar från AI:n, försök igen.');
     chatHistory.push({role:'assistant',content:reply});
     renderChatHistory();
   }catch(e){
@@ -2511,7 +2514,7 @@ async function callClaude(messages,sys){
   const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({model:'claude-sonnet-5',max_tokens:800,system:sys,messages})});
   if(!r.ok){const e=await r.json().catch(()=>({}));throw new Error(e.error?.message||'API-fel '+r.status);}
-  return(await r.json()).content?.[0]?.text||'';
+  const _d=await r.json();return (_d.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('').trim();
 }
 function updateProg(){
   const p=session.total>0?Math.min((session.correct/session.total)*100,100):0;
