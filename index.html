@@ -2567,8 +2567,12 @@ document.addEventListener('DOMContentLoaded', function(){
   initY8();
   loadCompletedTasks();
   // Direktlänkar: /#ak8 och /#ak7
-  const h=(location.hash||'').toLowerCase().replace(/[^a-z0-9]/g,'');
-  if(h==='ak8'||h==='ak7'||h==='y8'||h==='y7'){ if(h.endsWith('8')) goY8(); else goY7(); }
+  function routeHash(){
+    const h=(location.hash||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+    if(h==='ak8'||h==='y8') goY8(); else if(h==='ak7'||h==='y7') goY7();
+  }
+  routeHash();
+  window.addEventListener('hashchange',routeHash);
 });
 </script>
 </body>
