@@ -312,8 +312,8 @@ textarea.ans-input:disabled{opacity:.5}
   <div class="nav-right">
     <span class="nav-stat" id="navStat" style="display:none"></span>
     <button class="nav-btn active" id="btnHome" onclick="goHome()">Välj</button>
-    <button class="nav-btn" id="btnY7" onclick="goY7()" style="border-color:rgba(123,104,238,.4);color:#9d8eff">Åk 7</button>
-    <button class="nav-btn" id="btnY8" onclick="goY8()" style="border-color:rgba(46,134,222,.4);color:#4FA3F0">Åk 8</button>
+    <button class="nav-btn" id="btnY7" onclick="goY7();history.replaceState(null,'','#ak7')" style="border-color:rgba(123,104,238,.4);color:#9d8eff">Åk 7</button>
+    <button class="nav-btn" id="btnY8" onclick="goY8();history.replaceState(null,'','#ak8')" style="border-color:rgba(46,134,222,.4);color:#4FA3F0">Åk 8</button>
     <button class="nav-btn" id="btnHist" onclick="goHistory()">Historik</button>
   </div>
 </nav>
@@ -2566,6 +2566,9 @@ document.addEventListener('DOMContentLoaded', function(){
   initY7();
   initY8();
   loadCompletedTasks();
+  // Direktlänkar: /#ak8 och /#ak7
+  const h=(location.hash||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+  if(h==='ak8'||h==='ak7'||h==='y8'||h==='y7'){ if(h.endsWith('8')) goY8(); else goY7(); }
 });
 </script>
 </body>
